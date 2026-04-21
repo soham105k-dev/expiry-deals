@@ -72,6 +72,33 @@ exports.createProduct = async (req, res) => {
       return res.status(400).json({ error: "Missing required fields" });
     }
 
+    // ✅ Ensure user profile exists (auto-create if missing)
+    const { data: profile, error: profileFetchError } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("id", req.user.id)
+      .single();
+
+    if (profileFetchError || !profile) {
+      // Profile doesn't exist - create it automatically
+      const { data: newProfile, error: profileCreateError } = await supabase
+        .from("profiles")
+        .insert([{
+          id: req.user.id,
+          email: req.user.email,
+          role: "seller",
+        }])
+        .select()
+        .single();
+
+      if (profileCreateError) {
+        console.error("Profile creation error:", profileCreateError);
+        return res.status(500).json({ 
+          error: "Failed to create seller profile. Please try again." 
+        });
+      }
+    }
+
     const discountInfo = calculateDiscount(expiry_date);
     if (!discountInfo.listable) {
       return res.status(400).json({ error: `Product with expiry in ${discountInfo.daysLeft} days is not eligible for listing. Must expire within 10 days.` });
@@ -107,6 +134,18 @@ exports.createProduct = async (req, res) => {
 exports.updateProduct = async (req, res) => {
   try {
     const { name, description, quantity_available, is_active } = req.body;
+
+    // ✅ Verify user owns this product
+    const { data: product, error: fetchError } = await supabase
+      .from("products")
+      .select("id")
+      .eq("id", req.params.id)
+      .eq("seller_id", req.user.id)
+      .single();
+
+    if (fetchError || !product) {
+      return res.status(404).json({ error: "Product not found or you don't have permission to edit it" });
+    }
 
     const { data, error } = await supabase
       .from("products")

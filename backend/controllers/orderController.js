@@ -9,6 +9,25 @@ exports.createOrder = async (req, res) => {
       return res.status(400).json({ error: "product_id and quantity are required" });
     }
 
+    // ✅ Ensure buyer profile exists (auto-create if missing)
+    const { data: buyerProfile } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("id", req.user.id)
+      .single();
+
+    if (!buyerProfile) {
+      await supabase
+        .from("profiles")
+        .insert([{
+          id: req.user.id,
+          email: req.user.email,
+          role: "buyer",
+        }])
+        .select()
+        .single();
+    }
+
     const { data: product, error: prodError } = await supabase
       .from("products")
       .select("*")
