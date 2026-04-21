@@ -33,7 +33,7 @@ export default function Login() {
     try {
       if (isSignUp) {
         // ✅ SIGN UP
-        const { data, error } = await signUpWithEmail(cleanEmail, password);
+        const { error } = await signUpWithEmail(cleanEmail, password);
 
         if (error) throw error;
 
