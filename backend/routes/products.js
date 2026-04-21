@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const multer = require("multer");
+const { authMiddleware } = require("../middleware/authMiddleware");
 const {
   getProducts,
   getProduct,
@@ -20,10 +21,10 @@ const upload = multer({
 });
 
 router.get("/", getProducts);
-router.get("/mine", getSellerProducts);
+router.get("/mine", authMiddleware, getSellerProducts);
 router.get("/:id", getProduct);
-router.post("/", upload.single("image"), createProduct);
-router.patch("/:id", updateProduct);
-router.delete("/:id", deleteProduct);
+router.post("/", authMiddleware, upload.single("image"), createProduct);
+router.patch("/:id", authMiddleware, updateProduct);
+router.delete("/:id", authMiddleware, deleteProduct);
 
 module.exports = router;
